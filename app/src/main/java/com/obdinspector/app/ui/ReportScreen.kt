@@ -2,15 +2,23 @@ package com.obdinspector.app.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.obdinspector.app.ObdViewModel
 import com.obdinspector.app.i18n.AppLanguage
 import com.obdinspector.app.i18n.tr
+import com.obdinspector.app.inspection.Currency
 import com.obdinspector.app.inspection.Rules
 import com.obdinspector.app.report.ReportBuilder
 
@@ -55,7 +65,12 @@ fun ReportScreen(vm: ObdViewModel) {
             Field(tr("Matrícula (rego)", "Rego / plate"), car.plate) { v -> vm.updateCar { it.copy(plate = v) } }
             Field(tr("VIN del chasis / papeles", "VIN on chassis / papers"), car.vinPlate) { v -> vm.updateCar { it.copy(vinPlate = v.uppercase()) } }
             Field(tr("Km en el cuadro", "Odometer (km)"), car.dashKm, KeyboardType.Number) { v -> vm.updateCar { it.copy(dashKm = v) } }
-            Field(tr("Precio pedido", "Asking price"), car.price) { v -> vm.updateCar { it.copy(price = v) } }
+            PriceField(
+                price = car.price,
+                currency = car.currency,
+                onPrice = { v -> vm.updateCar { it.copy(price = v) } },
+                onCurrency = { c -> vm.updateCar { it.copy(currency = c) } },
+            )
             Field(tr("Lugar", "Location"), car.location) { v -> vm.updateCar { it.copy(location = v) } }
             Field(tr("Notas (ruidos, humo, golpes…)", "Notes (noises, smoke, damage…)"), car.notes, singleLine = false) { v -> vm.updateCar { it.copy(notes = v) } }
         }
@@ -92,6 +107,38 @@ fun ReportScreen(vm: ObdViewModel) {
             confirmButton = { TextButton(onClick = { vm.clearInspection(); confirmReset = false }) { Text(tr("Borrar y empezar", "Delete and start")) } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(tr("Cancelar", "Cancel")) } },
         )
+    }
+}
+
+/** Precio pedido: el número a la izquierda y el selector de moneda a la derecha. */
+@Composable
+private fun PriceField(price: String, currency: Currency, onPrice: (String) -> Unit, onCurrency: (Currency) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        OutlinedTextField(
+            value = price,
+            onValueChange = onPrice,
+            label = { Text(tr("Precio pedido", "Asking price")) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Box {
+            OutlinedButton(
+                onClick = { open = true },
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.height(56.dp),
+            ) { Text("${currency.symbol} ${currency.code} ▾") }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                Currency.entries.forEach { c ->
+                    DropdownMenuItem(
+                        text = { Text("${c.symbol}  ${c.label} (${c.code})") },
+                        onClick = { onCurrency(c); open = false },
+                    )
+                }
+            }
+        }
     }
 }
 

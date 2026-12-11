@@ -72,7 +72,7 @@ Bear in mind that not every car reports all data over OBD2; if something is miss
         appendLine(tr("VIN leído de la centralita: ", "VIN read from ECU: ") + (diag?.vin ?: na))
         appendLine(tr("Km en el cuadro: ", "Dashboard odometer (km): ") + car.dashKm.ifBlank { "-" })
         appendLine(tr("Km en la centralita: ", "ECU odometer (km): ") + (diag?.ecuOdometerKm?.let { "%.0f".format(it) } ?: na))
-        appendLine(tr("Precio pedido: ", "Asking price: ") + car.price.ifBlank { "-" })
+        appendLine(tr("Precio pedido: ", "Asking price: ") + (if (car.price.isBlank()) "-" else car.currency.format(car.price)))
         appendLine(tr("Lugar: ", "Location: ") + car.location.ifBlank { "-" })
         if (car.notes.isNotBlank()) appendLine(tr("Notas: ", "Notes: ") + car.notes)
         appendLine()
@@ -138,7 +138,7 @@ Bear in mind that not every car reports all data over OBD2; if something is miss
         root.put("generated", dateFmt.format(Date()))
         root.put("car", JSONObject().apply {
             put("make_model", car.makeModel); put("year", car.year); put("plate", car.plate)
-            put("vin_plate", car.vinPlate); put("dash_km", car.dashKm); put("price", car.price)
+            put("vin_plate", car.vinPlate); put("dash_km", car.dashKm); put("price", car.price); put("currency", car.currency.code)
             put("location", car.location); put("notes", car.notes)
         })
         diag?.let { d ->

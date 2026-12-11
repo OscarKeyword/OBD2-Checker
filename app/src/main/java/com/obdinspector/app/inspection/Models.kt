@@ -63,9 +63,24 @@ data class CarInfo(
     val vinPlate: String = "",
     val dashKm: String = "",
     val price: String = "",
+    val currency: Currency = Currency.EUR,
     val location: String = "",
     val notes: String = "",
 )
+
+/** Monedas disponibles para el precio pedido. Para añadir otra, basta con una línea nueva aquí. */
+enum class Currency(val code: String, val symbol: String, private val nameEs: String, private val nameEn: String) {
+    EUR("EUR", "€", "Euros", "Euros"),
+    AUD("AUD", "$", "Dólares australianos", "Australian dollars");
+
+    val label: String get() = tr(nameEs, nameEn)
+
+    /** Precio con su moneda para el informe, p. ej. "15000 €" o "15000 $ (AUD)". */
+    fun format(amount: String): String = when (this) {
+        EUR -> "$amount €"
+        AUD -> "$amount $ (AUD)"
+    }
+}
 
 enum class Severity(private val es: String, private val en: String) {
     ALERTA("ALERTA", "ALERT"), AVISO("AVISO", "WARNING"), OK("OK", "OK");
